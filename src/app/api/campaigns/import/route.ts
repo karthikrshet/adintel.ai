@@ -55,15 +55,46 @@ export async function POST(req: NextRequest) {
           vertical: row.vertical,
         };
 
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const campaign = existing
+          ? await tx.campaign.update({ where: { id: existing.id }, data: payload })
+          : await tx.campaign.create({
+              data: { organizationId, platform: row.platform, name: row.name, ...payload },
+            });
+
         if (existing) {
-          await tx.campaign.update({ where: { id: existing.id }, data: payload });
           updated++;
         } else {
-          await tx.campaign.create({
-            data: { organizationId, platform: row.platform, name: row.name, ...payload },
-          });
           created++;
         }
+
+        // Record daily metric snapshot to power dashboard trends and KPIs
+        await tx.campaignMetric.upsert({
+          where: {
+            campaignId_date: {
+              campaignId: campaign.id,
+              date: today,
+            },
+          },
+          update: {
+            spend: row.spend,
+            revenue: row.revenue,
+            impressions: row.impressions,
+            clicks: row.clicks,
+            conversions: row.conversions,
+          },
+          create: {
+            campaignId: campaign.id,
+            date: today,
+            spend: row.spend,
+            revenue: row.revenue,
+            impressions: row.impressions,
+            clicks: row.clicks,
+            conversions: row.conversions,
+          },
+        });
       }
 
       await tx.auditLog.create({

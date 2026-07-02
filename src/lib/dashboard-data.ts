@@ -59,8 +59,22 @@ export async function getDashboardData(organizationId: string, windowDays: 7 | 1
       { spend: 0, revenue: 0, impressions: 0, clicks: 0, conversions: 0 }
     );
 
-  const cur = sum(currentMetrics);
+  let cur = sum(currentMetrics);
   const prior = sum(priorMetrics);
+
+  if (currentMetrics.length === 0 && campaigns.length > 0) {
+    cur = campaigns.reduce(
+      (acc, c) => ({
+        spend: acc.spend + c.spend,
+        revenue: acc.revenue + c.revenue,
+        impressions: acc.impressions + c.impressions,
+        clicks: acc.clicks + c.clicks,
+        conversions: acc.conversions + c.conversions,
+      }),
+      { spend: 0, revenue: 0, impressions: 0, clicks: 0, conversions: 0 }
+    );
+  }
+
   const roas = cur.spend > 0 ? cur.revenue / cur.spend : 0;
   const priorRoas = prior.spend > 0 ? prior.revenue / prior.spend : 0;
   const cpa = cur.conversions > 0 ? cur.spend / cur.conversions : 0;
@@ -94,6 +108,19 @@ export async function getDashboardData(organizationId: string, windowDays: 7 | 1
     existing.conversions += m.conversions;
     byDate.set(key, existing);
   }
+
+  if (byDate.size === 0 && campaigns.length > 0) {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    byDate.set(todayStr, {
+      date: todayStr,
+      spend: cur.spend,
+      revenue: cur.revenue,
+      conversions: cur.conversions,
+      roas: cur.spend > 0 ? cur.revenue / cur.spend : 0,
+      cpa: cur.conversions > 0 ? cur.spend / cur.conversions : 0,
+    });
+  }
+
   const trend = Array.from(byDate.values())
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((p) => ({ ...p, roas: p.spend > 0 ? p.revenue / p.spend : 0, cpa: p.conversions > 0 ? p.spend / p.conversions : 0 }));
