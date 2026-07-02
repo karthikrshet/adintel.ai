@@ -272,7 +272,13 @@ export function ReportGenerator({ initialReports }: { initialReports: (Report & 
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/reports/generate", { method: "POST" });
+      const res = await fetch("/api/reports/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          clientDate: new Date().toISOString(),
+        }),
+      });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         throw new Error(body.error ?? "Failed to generate report");

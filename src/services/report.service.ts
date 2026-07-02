@@ -78,11 +78,15 @@ function ruleBasedBrief(totals: DashboardTotals): AiBriefShape {
 }
 
 export const ReportService = {
-  async generateDailyBrief(organizationId: string, userId?: string) {
-    const end = new Date();
+  async generateDailyBrief(organizationId: string, userId?: string, clientDate?: Date) {
+    const baseDate = clientDate ? new Date(clientDate) : new Date();
+    
+    // Set end of "yesterday"
+    const end = new Date(baseDate);
+    end.setDate(end.getDate() - 1);
     end.setHours(23, 59, 59, 999);
+    
     const start = new Date(end);
-    start.setDate(start.getDate() - 1);
     start.setHours(0, 0, 0, 0);
 
     const existing = await db.report.findFirst({
@@ -92,7 +96,6 @@ export const ReportService = {
         periodStart: start,
       },
     });
-    if (existing) return existing;
 
     const org = await db.organization.findUniqueOrThrow({ where: { id: organizationId } });
     const { current: totals } = await computeTotals(organizationId, start, end);
@@ -175,7 +178,7 @@ export const ReportService = {
 
     const content: ReportContent = {
       greeting: `Good morning. Here's what happened yesterday.`,
-      periodLabel: `${start.toLocaleDateString()} - ${end.toLocaleDateString()}`,
+      periodLabel: `${start.toLocaleDateString("en-US", { year: "numeric", month: "numeric", day: "numeric" })} - ${end.toLocaleDateString("en-US", { year: "numeric", month: "numeric", day: "numeric" })}`,
       totals,
       bestCampaign: best
         ? { name: best.name, platform: best.platform, roas: best.roas, note: data.headline }
@@ -205,12 +208,24 @@ export const ReportService = {
       }
     };
 
+    const title = `Daily Brief — ${start.toLocaleDateString("en-US", { year: "numeric", month: "numeric", day: "numeric" })}`;
+
+    if (existing) {
+      return db.report.update({
+        where: { id: existing.id },
+        data: {
+          title,
+          content: content as any,
+        },
+      });
+    }
+
     return db.report.create({
       data: {
         organizationId,
         createdById: userId,
         type: "DAILY_BRIEF",
-        title: `Daily Brief — ${start.toLocaleDateString()}`,
+        title,
         periodStart: start,
         periodEnd: end,
         content: content as any,
