@@ -1,0 +1,115 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* -----------------------------------------------------------------------
+   AdIntel AI — color tokens
+   Base: near-black charcoal (#0A0B0D family), not pure black, so cards and
+   elevation read clearly. Accent: mint/teal (growth, ROAS-up). Alerts:
+   amber. Danger: muted red. Numerics use the mono face site-wide.
+------------------------------------------------------------------------ */
+
+@layer base {
+  :root {
+    --background: 220 13% 6%;
+    --foreground: 210 20% 94%;
+
+    --surface: 220 14% 9%;
+    --surface-raised: 220 13% 12%;
+    --surface-inset: 220 16% 4%;
+
+    --card: 220 14% 9%;
+    --card-foreground: 210 20% 94%;
+
+    --popover: 220 16% 8%;
+    --popover-foreground: 210 20% 94%;
+
+    --primary: 168 76% 58%;
+    --primary-foreground: 220 20% 8%;
+
+    --secondary: 220 13% 16%;
+    --secondary-foreground: 210 20% 90%;
+
+    --muted: 220 13% 14%;
+    --muted-foreground: 218 11% 60%;
+
+    --accent: 220 13% 16%;
+    --accent-foreground: 210 20% 94%;
+
+    --destructive: 0 72% 62%;
+    --destructive-foreground: 0 0% 100%;
+
+    --warning: 38 92% 58%;
+    --warning-foreground: 28 40% 10%;
+
+    --success: 168 70% 45%;
+    --success-foreground: 220 20% 8%;
+
+    --border: 220 13% 16%;
+    --input: 220 13% 16%;
+    --ring: 168 76% 58%;
+
+    --radius: 0.625rem;
+
+    --chart-1: 168 76% 58%;
+    --chart-2: 199 89% 64%;
+    --chart-3: 38 92% 58%;
+    --chart-4: 266 70% 70%;
+    --chart-5: 340 75% 65%;
+
+    --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+    --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", monospace;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  ::selection {
+    @apply bg-primary/30 text-foreground;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-surface-raised rounded-full;
+    border: 2px solid hsl(var(--background));
+  }
+}
+
+@layer utilities {
+  .font-tabular {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+  .skeleton {
+    @apply relative overflow-hidden bg-surface-raised;
+  }
+  .skeleton::after {
+    content: "";
+    @apply absolute inset-0 -translate-x-full;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      hsl(var(--foreground) / 0.04),
+      transparent
+    );
+    animation: shimmer 1.6s infinite;
+  }
+}
