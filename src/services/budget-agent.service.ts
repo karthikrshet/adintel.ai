@@ -64,6 +64,18 @@ export const BudgetAgentService = {
         () => ruleBasedRecommendation(c.roas, c.cpa, avgRoas)
       );
 
+      let estimatedImpact = "Stable efficiency";
+      if (data.kind === "INCREASE_BUDGET") {
+        const val = Math.round(c.spend * (data.changePercent / 100) * (c.roas - 1) * 30);
+        estimatedImpact = `+$${val.toLocaleString()}/month in added profit`;
+      } else if (data.kind === "DECREASE_BUDGET") {
+        const val = Math.round(c.spend * (Math.abs(data.changePercent) / 100) * 30);
+        estimatedImpact = `+$${val.toLocaleString()}/month in saved spend`;
+      } else if (data.kind === "PAUSE") {
+        const val = Math.round(c.spend * 30);
+        estimatedImpact = `+$${val.toLocaleString()}/month in saved spend`;
+      }
+
       recommendations.push({
         campaignId: c.id,
         campaignName: c.name,
@@ -73,6 +85,7 @@ export const BudgetAgentService = {
         confidence: data.confidence,
         reasoning: data.reasoning,
         metrics: { roas: c.roas, cpa: c.cpa, ctr: c.ctr },
+        estimatedImpact,
       });
     }
 

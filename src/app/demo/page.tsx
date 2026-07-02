@@ -9,6 +9,7 @@ import { SpendTrendChart } from "@/components/charts/spend-trend-chart";
 import { RoasTrendChart } from "@/components/charts/roas-trend-chart";
 import { PlatformBreakdownChart } from "@/components/charts/platform-breakdown-chart";
 import { DemoCopilotWidget } from "@/features/demo/demo-copilot-widget";
+import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +47,8 @@ export default async function DemoPage() {
           </div>
         </div>
 
+        <KpiGrid totals={totals} />
+
         {/* Above-the-fold proof: the single most important thing the AI
             already found, before any chart or table. This is the actual
             differentiator — lead with it, don't make a visitor dig for it. */}
@@ -55,7 +58,7 @@ export default async function DemoPage() {
               <Sparkles className="h-3.5 w-3.5" /> AI already found this
             </div>
             <p className="mt-2 text-base font-medium text-foreground sm:text-lg">{topInsight.title}</p>
-            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className={cn("mt-3 grid grid-cols-1 gap-2", topInsight.estimatedImpact ? "sm:grid-cols-4" : "sm:grid-cols-3")}>
               <div className="rounded-lg bg-surface-raised/60 p-3">
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Observation</p>
                 <p className="mt-1 text-sm text-foreground">{topInsight.body}</p>
@@ -68,6 +71,12 @@ export default async function DemoPage() {
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-primary">Action</p>
                 <p className="mt-1 text-sm font-medium text-primary">{topInsight.recommendedAction ?? "—"}</p>
               </div>
+              {topInsight.estimatedImpact && (
+                <div className="rounded-lg border border-success/30 bg-success/5 p-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-success font-medium">Expected Financial Impact</p>
+                  <p className="mt-1 text-sm font-bold text-success">{topInsight.estimatedImpact}</p>
+                </div>
+              )}
             </div>
             <p className="mt-3 text-xs text-muted-foreground">
               Found automatically, in seconds, the moment the pattern appeared — not after a buyer happened to
@@ -75,11 +84,6 @@ export default async function DemoPage() {
             </p>
           </div>
         )}
-
-        <section className="space-y-3">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Overview</h2>
-          <KpiGrid totals={totals} />
-        </section>
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <Card className="lg:col-span-2">

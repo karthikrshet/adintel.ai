@@ -83,10 +83,10 @@ async function retrieveFatiguingCreatives(organizationId: string) {
   return creatives;
 }
 
-function avgCtr(metrics: { impressions: number; clicks: number }[]): number {
-  const totalImpressions = metrics.reduce((s, m) => s + m.impressions, 0);
-  const totalClicks = metrics.reduce((s, m) => s + m.clicks, 0);
-  return totalImpressions > 0 ? (totalClicks / totalImpressions) * 100 : 0;
+import { MetricsService } from "@/lib/analytics/metrics-service";
+
+function avgCtr(metrics: any[]): number {
+  return MetricsService.aggregate(metrics).ctr;
 }
 
 function extractCitations(answer: string, campaigns: Array<{ id: string; name: string; roas: number; cpa: number; spend: number }>): ChatCitation[] {

@@ -56,6 +56,86 @@ function CopyButton({ report, content }: { report: Report; content: ReportConten
 }
 
 function ReportBody({ content }: { content: ReportContent }) {
+  if (content.briefDetails) {
+    const d = content.briefDetails;
+    const formatBriefValue = (val: number): string => {
+      if (val >= 1000) {
+        const k = val / 1000;
+        return k % 1 === 0 ? `$${k.toFixed(0)}K` : `$${k.toFixed(1)}K`;
+      }
+      return `$${val.toFixed(0)}`;
+    };
+    const formatUpside = (val: number): string => {
+      return `+$${val.toLocaleString()}`;
+    };
+
+    return (
+      <div className="space-y-6">
+        <div className="border-b border-border pb-4">
+          <h3 className="text-lg font-semibold tracking-tight text-foreground">EXECUTIVE BRIEF</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">Campaigns Analyzed: <span className="font-mono font-medium text-foreground">{d.campaignsAnalyzed}</span></p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {[
+            { label: "Total Spend", value: formatBriefValue(content.totals.spend), highlight: false },
+            { label: "Revenue", value: formatBriefValue(content.totals.revenue), highlight: false },
+            { label: "Profit", value: formatBriefValue(content.totals.profit), highlight: true },
+            { label: "Blended ROAS", value: `${content.totals.roas.toFixed(2)}x`, highlight: true },
+          ].map((k) => (
+            <div key={k.label} className={`rounded-xl border p-4 bg-surface-raised transition-all hover:shadow-md ${k.highlight ? "border-primary/30 ring-1 ring-primary/10" : "border-border/50"}`}>
+              <p className="text-xs font-medium text-muted-foreground">{k.label}</p>
+              <p className="mt-1 font-mono text-xl font-bold text-foreground font-tabular tracking-tight">{k.value}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-3">
+          <Card className="border-border/40 bg-surface-raised">
+            <CardHeader className="p-4 pb-2">
+              <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Top Performer</CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 pt-0">
+              <p className="text-sm font-semibold text-foreground">{d.topPerformerName}</p>
+              <p className="mt-1 font-mono text-base font-bold text-success font-tabular">ROAS {d.topPerformerRoas.toFixed(2)}x</p>
+            </CardContent>
+          </Card>
+
+          <Card className="border-border/40 bg-surface-raised">
+            <CardHeader className="p-4 pb-2">
+              <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Largest Scaling Opportunity</CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 pt-0">
+              <p className="text-sm font-semibold text-foreground">{d.scalingOpportunityName}</p>
+              <p className="mt-1 font-mono text-base font-bold text-primary font-tabular">Upside: {formatUpside(d.scalingOpportunityUpside)}/mo</p>
+            </CardContent>
+          </Card>
+
+          <Card className="border-border/40 bg-surface-raised">
+            <CardHeader className="p-4 pb-2">
+              <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Highest Risk</CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 pt-0">
+              <p className="text-sm font-semibold text-foreground">{d.highestRiskName}</p>
+              <p className="mt-1 font-mono text-base font-bold text-destructive font-tabular">CPA: ${d.highestRiskCpa.toFixed(0)}</p>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="rounded-xl border border-primary/20 bg-primary/5 p-5 space-y-3">
+          <div>
+            <h4 className="text-xs font-bold text-primary uppercase tracking-wider">Budget Recommendation</h4>
+            <p className="mt-1 text-sm text-foreground font-medium leading-relaxed">{d.budgetRecommendation}</p>
+          </div>
+          <div className="pt-2 border-t border-primary/10">
+            <h4 className="text-xs font-bold text-success uppercase tracking-wider">Projected Financial Impact</h4>
+            <p className="mt-1 text-base font-bold text-success font-tabular">{formatUpside(d.projectedImpact)} revenue/month</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <p className="text-sm text-foreground">{content.greeting}</p>

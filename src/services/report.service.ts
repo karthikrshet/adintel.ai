@@ -11,6 +11,8 @@ interface AiBriefShape {
   budgetMoves: Array<{ campaignName: string; action: string; reason: string }>;
 }
 
+import { MetricsService } from "@/lib/analytics/metrics-service";
+
 async function computeTotals(organizationId: string, start: Date, end: Date): Promise<{ current: DashboardTotals; }> {
   const metrics = await db.campaignMetric.findMany({
     where: { campaign: { organizationId }, date: { gte: start, lte: end } },
@@ -21,45 +23,32 @@ async function computeTotals(organizationId: string, start: Date, end: Date): Pr
     where: { campaign: { organizationId }, date: { gte: priorStart, lt: start } },
   });
 
-  const sum = (rows: typeof metrics) =>
-    rows.reduce(
-      (acc, m) => ({
-        spend: acc.spend + m.spend,
-        revenue: acc.revenue + m.revenue,
-        impressions: acc.impressions + m.impressions,
-        clicks: acc.clicks + m.clicks,
-        conversions: acc.conversions + m.conversions,
-      }),
-      { spend: 0, revenue: 0, impressions: 0, clicks: 0, conversions: 0 }
-    );
-
-  const cur = sum(metrics);
-  const prior = sum(priorMetrics);
+  const campaigns = await db.campaign.findMany({ where: { organizationId } });
   const activeCampaigns = await db.campaign.count({ where: { organizationId, status: "ACTIVE" } });
 
-  const roas = cur.spend > 0 ? cur.revenue / cur.spend : 0;
-  const priorRoas = prior.spend > 0 ? prior.revenue / prior.spend : 0;
-  const cpa = cur.conversions > 0 ? cur.spend / cur.conversions : 0;
-  const priorCpa = prior.conversions > 0 ? prior.spend / prior.conversions : 0;
-  const profit = cur.revenue - cur.spend;
-  const priorProfit = prior.revenue - prior.spend;
+  let cur = MetricsService.aggregate(metrics);
+  const prior = MetricsService.aggregate(priorMetrics);
+
+  if (metrics.length === 0 && campaigns.length > 0) {
+    cur = MetricsService.aggregate(campaigns);
+  }
 
   return {
     current: {
       spend: cur.spend,
       revenue: cur.revenue,
-      roas,
-      cpa,
-      ctr: cur.impressions > 0 ? (cur.clicks / cur.impressions) * 100 : 0,
-      cpc: cur.clicks > 0 ? cur.spend / cur.clicks : 0,
+      roas: cur.roas,
+      cpa: cur.cpa,
+      ctr: cur.ctr,
+      cpc: cur.cpc,
       conversions: cur.conversions,
       activeCampaigns,
-      spendDelta: pctChange(cur.spend, prior.spend),
-      revenueDelta: pctChange(cur.revenue, prior.revenue),
-      roasDelta: pctChange(roas, priorRoas),
-      cpaDelta: pctChange(cpa, priorCpa),
-      profit,
-      profitDelta: pctChange(profit, priorProfit),
+      spendDelta: MetricsService.calculatePercentageChange(cur.spend, prior.spend),
+      revenueDelta: MetricsService.calculatePercentageChange(cur.revenue, prior.revenue),
+      roasDelta: MetricsService.calculatePercentageChange(cur.roas, prior.roas),
+      cpaDelta: MetricsService.calculatePercentageChange(cur.cpa, prior.cpa),
+      profit: cur.profit,
+      profitDelta: MetricsService.calculatePercentageChange(cur.profit, prior.profit),
     },
   };
 }
@@ -162,6 +151,28 @@ export const ReportService = {
       () => ruleBasedBrief(totals)
     );
 
+    // Find Largest Scaling Opportunity: active campaign with ROAS >= 3.0 and highest spend (or highest ROAS)
+    const scalingOpp = campaigns.filter(c => c.roas >= 3.0).sort((a,b) => b.roas - a.roas)[0] 
+      || campaigns.sort((a,b) => b.roas - a.roas)[0];
+    const scalingOpportunityName = scalingOpp ? scalingOpp.name : "N/A";
+    const scalingOpportunityUpside = scalingOpp ? Math.round(scalingOpp.spend * 0.25 * (scalingOpp.roas - 1)) : 0;
+
+    // Find Highest Risk: active campaign with ROAS < 2.0 and highest spend or highest CPA
+    const riskOpp = campaigns.filter(c => c.roas < 2.0 && c.spend > 0).sort((a,b) => b.cpa - a.cpa)[0]
+      || campaigns.sort((a,b) => a.roas - b.roas)[0];
+    const highestRiskName = riskOpp ? riskOpp.name : "N/A";
+    const highestRiskCpa = riskOpp ? riskOpp.cpa : 0;
+
+    // Budget Recommendation & Projected impact
+    const shiftPercent = 15;
+    const recommendationText = riskOpp && scalingOpp 
+      ? `Shift ${shiftPercent}% spend from ${riskOpp.name} into ${scalingOpp.name} and ${best ? best.name : "Top Performer"}.`
+      : `Shift 15% spend from underperforming campaigns into top-performing scaling opportunities.`;
+    
+    const projectedImpactVal = riskOpp && scalingOpp 
+      ? Math.round((riskOpp.spend * (shiftPercent / 100)) * (scalingOpp.roas - riskOpp.roas) * 30) // /month projection
+      : Math.round(totals.spend * 0.15 * 30); // fallback projection
+
     const content: ReportContent = {
       greeting: `Good morning. Here's what happened yesterday.`,
       periodLabel: `${start.toLocaleDateString()} - ${end.toLocaleDateString()}`,
@@ -181,6 +192,17 @@ export const ReportService = {
       budgetMoves: data.budgetMoves,
       budgetRisks,
       scalingOpportunities,
+      briefDetails: {
+        campaignsAnalyzed: campaigns.length,
+        topPerformerName: best ? best.name : "N/A",
+        topPerformerRoas: best ? best.roas : 0,
+        scalingOpportunityName,
+        scalingOpportunityUpside,
+        highestRiskName,
+        highestRiskCpa,
+        budgetRecommendation: recommendationText,
+        projectedImpact: projectedImpactVal,
+      }
     };
 
     return db.report.create({
@@ -201,6 +223,58 @@ export const ReportService = {
   },
 
   toMarkdown(content: ReportContent, title: string): string {
+    if (content.briefDetails) {
+      const d = content.briefDetails;
+      const formatBriefValue = (val: number): string => {
+        if (val >= 1000) {
+          const k = val / 1000;
+          return k % 1 === 0 ? `$${k.toFixed(0)}K` : `$${k.toFixed(1)}K`;
+        }
+        return `$${val.toFixed(0)}`;
+      };
+      const formatUpside = (val: number): string => {
+        return `+$${val.toLocaleString()}`;
+      };
+
+      return [
+        `# ${title}`,
+        "",
+        "## EXECUTIVE BRIEF",
+        "",
+        `**Campaigns analyzed**: ${d.campaignsAnalyzed}`,
+        "",
+        "**Total Spend**:",
+        formatBriefValue(content.totals.spend),
+        "",
+        "**Revenue**:",
+        formatBriefValue(content.totals.revenue),
+        "",
+        "**Profit**:",
+        formatBriefValue(content.totals.profit),
+        "",
+        "**Blended ROAS**:",
+        `${content.totals.roas.toFixed(2)}x`,
+        "",
+        "**Top Performer**:",
+        `${d.topPerformerName}`,
+        `ROAS ${d.topPerformerRoas.toFixed(2)}x`,
+        "",
+        "**Largest Scaling Opportunity**:",
+        `${d.scalingOpportunityName}`,
+        `Estimated upside ${formatUpside(d.scalingOpportunityUpside)}/month`,
+        "",
+        "**Highest Risk**:",
+        `${d.highestRiskName}`,
+        `CPA $${d.highestRiskCpa.toFixed(0)}`,
+        "",
+        "**Budget Recommendation**:",
+        d.budgetRecommendation,
+        "",
+        "**Projected impact**:",
+        `${formatUpside(d.projectedImpact)} revenue/month`,
+      ].join("\n");
+    }
+
     const lines: string[] = [`# ${title}`, "", content.greeting, ""];
     lines.push(`## Yesterday's Numbers`);
     lines.push(`- Spend: $${content.totals.spend.toFixed(0)}`);

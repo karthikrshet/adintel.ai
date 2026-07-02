@@ -78,8 +78,13 @@ export function BudgetRecommendations() {
               </div>
               <Badge className={meta.className}>{meta.label}{rec.changePercent !== 0 && ` ${rec.changePercent > 0 ? "+" : ""}${rec.changePercent}%`}</Badge>
             </CardHeader>
-            <CardContent className="pt-0">
+            <CardContent className="pt-0 space-y-2">
               <p className="text-sm text-foreground">{rec.reasoning}</p>
+              {rec.estimatedImpact && (
+                <div className="text-xs font-semibold text-success">
+                  Estimated Impact: {rec.estimatedImpact}
+                </div>
+              )}
               <div className="mt-3 flex items-center justify-between">
                 <span className="font-mono text-[11px] text-muted-foreground font-tabular">Confidence: {(rec.confidence * 100).toFixed(0)}%</span>
                 {decision ? (

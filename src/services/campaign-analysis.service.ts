@@ -28,29 +28,35 @@ function ruleBasedAnalysis(campaign: CampaignWithMetrics): AiAnalysisShape {
   const impliedFrequency = (5 + (2 - Math.min(campaign.ctr, 2))).toFixed(1);
 
   if (isWeak) {
+    const monthlySaved = Math.round(campaign.spend * 0.4 * 30);
     return {
       observation: `CPA is $${campaign.cpa.toFixed(0)} against a ${campaign.roas.toFixed(2)}x ROAS, well below breakeven for this vertical.`,
       reason: `CTR of ${campaign.ctr.toFixed(2)}% combined with a ${campaign.conversionRate.toFixed(1)}% conversion rate means the audience-to-offer match has degraded, consistent with creative fatigue at an implied frequency near ${impliedFrequency}.`,
       action: `Pause the lowest-performing ad set now and duplicate the account's best current creative into a fresh ad set before adding further budget.`,
       severity: "WARNING",
+      expectedImpact: `+$${monthlySaved.toLocaleString()}/month in saved spend`,
     };
   }
 
   if (isStrong) {
+    const monthlyUpside = Math.round(campaign.spend * 0.3 * (campaign.roas - 1) * 30);
     return {
       observation: `ROAS is ${campaign.roas.toFixed(2)}x, outperforming account average.`,
       reason: `CTR of ${campaign.ctr.toFixed(2)}% paired with a ${campaign.conversionRate.toFixed(1)}% conversion rate shows the creative-audience match still has headroom before saturation.`,
       action: `Increase daily budget by 20% and re-check CPA in 48 hours.`,
       severity: "OPPORTUNITY",
+      expectedImpact: `+$${monthlyUpside.toLocaleString()}/month in added profit`,
     };
   }
 
   if (isFatiguing) {
+    const monthlySaved = Math.round(campaign.spend * 0.25 * 30);
     return {
       observation: `CTR has slipped to ${campaign.ctr.toFixed(2)}%, below the healthy range for this vertical.`,
       reason: `Frequency has likely crept past ${impliedFrequency} for the current creative faster than new creative has been introduced to this audience.`,
       action: `Pause the current primary creative and duplicate a fresh variant into the ad set with frequency capped at 3x/week.`,
       severity: "WARNING",
+      expectedImpact: `+$${monthlySaved.toLocaleString()}/month in saved spend`,
     };
   }
 
@@ -59,6 +65,7 @@ function ruleBasedAnalysis(campaign: CampaignWithMetrics): AiAnalysisShape {
     reason: `No significant deviation detected across CTR, conversion rate, or CPA this period.`,
     action: `Maintain current budget and re-check in 3-5 days.`,
     severity: "INFO",
+    expectedImpact: "Stable performance",
   };
 }
 
@@ -102,6 +109,7 @@ export const CampaignAnalysisService = {
         body: data.observation,
         reason: data.reason,
         recommendedAction: data.action,
+        estimatedImpact: data.expectedImpact,
       },
     });
 
@@ -149,6 +157,7 @@ export const CampaignAnalysisService = {
                 body: `CTR has dropped to ${computed.ctr.toFixed(2)}% while the linked creative "${fatiguedCreative.name}" has a fatigue score of ${fatiguedCreative.fatigueScore ?? "?"}/100.`,
                 reason: "High-frequency exposure to the same creative degrades CTR over time. This campaign is showing the pattern.",
                 recommendedAction: "Introduce a new creative variant or duplicate the best-performing ad with fresh copy. Cap frequency at 3x/week.",
+                estimatedImpact: `+$${Math.round(computed.spend * 0.25 * 30).toLocaleString()}/month in recovered efficiency`,
               },
             });
           }

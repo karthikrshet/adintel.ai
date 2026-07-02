@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { pctChange } from "@/lib/utils";
 import { withComputedMetrics, type CampaignWithMetrics, type DashboardTotals, type PlatformBreakdownEntry, type TrendPoint } from "@/types";
 import type { Platform } from "@prisma/client";
+import { MetricsService } from "@/lib/analytics/metrics-service";
 
 export interface DashboardData {
   totals: DashboardTotals;
@@ -47,56 +48,28 @@ export async function getDashboardData(organizationId: string, windowDays: 7 | 1
     getInsights(organizationId),
   ]);
 
-  const sum = (rows: typeof currentMetrics) =>
-    rows.reduce(
-      (acc, m) => ({
-        spend: acc.spend + m.spend,
-        revenue: acc.revenue + m.revenue,
-        impressions: acc.impressions + m.impressions,
-        clicks: acc.clicks + m.clicks,
-        conversions: acc.conversions + m.conversions,
-      }),
-      { spend: 0, revenue: 0, impressions: 0, clicks: 0, conversions: 0 }
-    );
-
-  let cur = sum(currentMetrics);
-  const prior = sum(priorMetrics);
+  let cur = MetricsService.aggregate(currentMetrics);
+  const prior = MetricsService.aggregate(priorMetrics);
 
   if (currentMetrics.length === 0 && campaigns.length > 0) {
-    cur = campaigns.reduce(
-      (acc, c) => ({
-        spend: acc.spend + c.spend,
-        revenue: acc.revenue + c.revenue,
-        impressions: acc.impressions + c.impressions,
-        clicks: acc.clicks + c.clicks,
-        conversions: acc.conversions + c.conversions,
-      }),
-      { spend: 0, revenue: 0, impressions: 0, clicks: 0, conversions: 0 }
-    );
+    cur = MetricsService.aggregate(campaigns);
   }
-
-  const roas = cur.spend > 0 ? cur.revenue / cur.spend : 0;
-  const priorRoas = prior.spend > 0 ? prior.revenue / prior.spend : 0;
-  const cpa = cur.conversions > 0 ? cur.spend / cur.conversions : 0;
-  const priorCpa = prior.conversions > 0 ? prior.spend / prior.conversions : 0;
-  const profit = cur.revenue - cur.spend;
-  const priorProfit = prior.revenue - prior.spend;
 
   const totals: DashboardTotals = {
     spend: cur.spend,
     revenue: cur.revenue,
-    roas,
-    cpa,
-    ctr: cur.impressions > 0 ? (cur.clicks / cur.impressions) * 100 : 0,
-    cpc: cur.clicks > 0 ? cur.spend / cur.clicks : 0,
+    roas: cur.roas,
+    cpa: cur.cpa,
+    ctr: cur.ctr,
+    cpc: cur.cpc,
     conversions: cur.conversions,
     activeCampaigns: activeCount,
-    spendDelta: pctChange(cur.spend, prior.spend),
-    revenueDelta: pctChange(cur.revenue, prior.revenue),
-    roasDelta: pctChange(roas, priorRoas),
-    cpaDelta: pctChange(cpa, priorCpa),
-    profit,
-    profitDelta: pctChange(profit, priorProfit),
+    spendDelta: MetricsService.calculatePercentageChange(cur.spend, prior.spend),
+    revenueDelta: MetricsService.calculatePercentageChange(cur.revenue, prior.revenue),
+    roasDelta: MetricsService.calculatePercentageChange(cur.roas, prior.roas),
+    cpaDelta: MetricsService.calculatePercentageChange(cur.cpa, prior.cpa),
+    profit: cur.profit,
+    profitDelta: MetricsService.calculatePercentageChange(cur.profit, prior.profit),
   };
 
   const byDate = new Map<string, TrendPoint>();

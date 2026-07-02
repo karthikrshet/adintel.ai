@@ -364,6 +364,7 @@ model Insight {
   body           String          @db.Text // "Observation" — what happened
   reason         String?         @db.Text // "Reason" — why it happened
   recommendedAction String?      @db.Text // "Action" — what to do next
+  estimatedImpact   String?      @db.Text // e.g. "+$2,400 revenue/month"
   metricDelta    Float?          // e.g. +0.34 for "CPA increased 34%"
   dismissed      Boolean         @default(false)
   createdAt      DateTime        @default(now())

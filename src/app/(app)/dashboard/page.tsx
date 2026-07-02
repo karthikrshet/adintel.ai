@@ -16,6 +16,7 @@ import { RoasTrendChart } from "@/components/charts/roas-trend-chart";
 import { ConversionTrendChart } from "@/components/charts/conversion-trend-chart";
 import { PlatformBreakdownChart } from "@/components/charts/platform-breakdown-chart";
 import { Sparkles, Upload } from "lucide-react";
+import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -70,6 +71,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </div>
       </div>
 
+      <KpiGrid totals={totals} />
+
       {/* Top AI insight — lead with the most important finding before any chart */}
       {topInsight && (
         <div className="rounded-xl border border-primary/20 bg-gradient-to-br from-primary/10 via-surface to-surface p-5 sm:p-6">
@@ -77,7 +80,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <Sparkles className="h-3.5 w-3.5" /> AI flagged this
           </div>
           <p className="mt-2 text-base font-medium text-foreground sm:text-lg">{topInsight.title}</p>
-          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <div className={cn("mt-3 grid grid-cols-1 gap-2", topInsight.estimatedImpact ? "sm:grid-cols-4" : "sm:grid-cols-3")}>
             <div className="rounded-lg bg-surface-raised/60 p-3">
               <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Observation</p>
               <p className="mt-1 text-sm text-foreground">{topInsight.body}</p>
@@ -90,14 +93,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <p className="text-[10px] font-semibold uppercase tracking-wide text-primary">Action</p>
               <p className="mt-1 text-sm font-medium text-primary">{topInsight.recommendedAction ?? "—"}</p>
             </div>
+            {topInsight.estimatedImpact && (
+              <div className="rounded-lg border border-success/30 bg-success/5 p-3">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-success font-medium">Expected Financial Impact</p>
+                <p className="mt-1 text-sm font-bold text-success">{topInsight.estimatedImpact}</p>
+              </div>
+            )}
           </div>
         </div>
       )}
-
-      <section className="space-y-3">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Overview</h2>
-        <KpiGrid totals={totals} />
-      </section>
 
       {/* Opportunities & Problems — decisions first, before charts */}
       <section className="space-y-3">

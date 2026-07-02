@@ -51,6 +51,9 @@ export function BudgetAlertsPanel({ insights }: { insights: InsightWithCampaign[
                   {insight.recommendedAction && (
                     <p className="text-xs font-medium text-primary">Action: {insight.recommendedAction}</p>
                   )}
+                  {insight.estimatedImpact && (
+                    <p className="text-xs font-medium text-success">Estimated Impact: {insight.estimatedImpact}</p>
+                  )}
                 </div>
               </Link>
             );

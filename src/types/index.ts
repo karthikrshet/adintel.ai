@@ -21,13 +21,11 @@ export interface CampaignWithMetrics extends Campaign {
   conversionRate: number;
 }
 
+import { MetricsService } from "@/lib/analytics/metrics-service";
+
 export function withComputedMetrics(campaign: Campaign): CampaignWithMetrics {
-  const roas = campaign.spend > 0 ? campaign.revenue / campaign.spend : 0;
-  const cpa = campaign.conversions > 0 ? campaign.spend / campaign.conversions : 0;
-  const ctr = campaign.impressions > 0 ? (campaign.clicks / campaign.impressions) * 100 : 0;
-  const cpc = campaign.clicks > 0 ? campaign.spend / campaign.clicks : 0;
-  const conversionRate = campaign.clicks > 0 ? (campaign.conversions / campaign.clicks) * 100 : 0;
-  return { ...campaign, roas, cpa, ctr, cpc, conversionRate };
+  const computed = MetricsService.compute(campaign);
+  return { ...campaign, ...computed };
 }
 
 export interface DashboardTotals {
@@ -127,6 +125,17 @@ export interface ReportContent {
   budgetMoves: Array<{ campaignName: string; action: string; reason: string }>;
   budgetRisks: Array<{ campaignName: string; platform: Platform; issue: string; likelyCause: string }>;
   scalingOpportunities: Array<{ campaignName: string; platform: Platform; roas: number; recommendation: string }>;
+  briefDetails?: {
+    campaignsAnalyzed: number;
+    topPerformerName: string;
+    topPerformerRoas: number;
+    scalingOpportunityName: string;
+    scalingOpportunityUpside: number;
+    highestRiskName: string;
+    highestRiskCpa: number;
+    budgetRecommendation: string;
+    projectedImpact: number;
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -144,4 +153,5 @@ export interface BudgetRecommendation {
   confidence: number; // 0-1
   reasoning: string;
   metrics: { roas: number; cpa: number; ctr: number };
+  estimatedImpact?: string;
 }
