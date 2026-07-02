@@ -6,8 +6,8 @@ import { budgetRecommendationActionSchema } from "@/lib/validations";
 export async function GET() {
   return withErrorHandling(async () => {
     const session = await requireSession({ permission: "campaign:read" });
-    const recommendations = await BudgetAgentService.getRecommendations(session.user.organizationId);
-    return NextResponse.json({ recommendations });
+    const { active, history } = await BudgetAgentService.getRecommendations(session.user.organizationId);
+    return NextResponse.json({ active, history });
   });
 }
 

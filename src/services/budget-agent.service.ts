@@ -45,12 +45,12 @@ function ruleBasedRecommendation(roas: number, cpa: number, avgRoas: number): Ai
 
 export const BudgetAgentService = {
   /** Recommendation-only by design — see README "no automatic execution" guarantee. */
-  async getRecommendations(organizationId: string): Promise<BudgetRecommendation[]> {
+  async getRecommendations(organizationId: string): Promise<{ active: BudgetRecommendation[]; history: BudgetRecommendation[] }> {
     const campaigns = (
       await db.campaign.findMany({ where: { organizationId, status: "ACTIVE" } })
     ).map(withComputedMetrics);
 
-    if (campaigns.length === 0) return [];
+    if (campaigns.length === 0) return { active: [], history: [] };
 
     const totalSpend = campaigns.reduce((s, c) => s + c.spend, 0);
     const totalRevenue = campaigns.reduce((s, c) => s + c.revenue, 0);
@@ -89,28 +89,77 @@ export const BudgetAgentService = {
       });
     }
 
-    // Surface the highest-confidence, highest-impact moves first.
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const actions = await db.recommendationAction.findMany({
+      where: {
+        organizationId,
+        recommendationId: {
+          endsWith: todayStr,
+        },
+      },
+    });
+
     const priority: Record<BudgetActionKind, number> = {
       PAUSE: 3,
       INCREASE_BUDGET: 2,
       DECREASE_BUDGET: 1,
       MAINTAIN: 0,
     };
-    return recommendations.sort(
+
+    recommendations.sort(
       (a, b) => priority[b.kind] - priority[a.kind] || b.confidence - a.confidence
     );
+
+    const active = recommendations.filter((r) => {
+      const action = actions.find((a) => a.campaignId === r.campaignId);
+      return !action;
+    });
+
+    const history = recommendations.filter((r) => {
+      const action = actions.find((a) => a.campaignId === r.campaignId);
+      return action && action.actionType === "ACCEPTED";
+    });
+
+    return { active, history };
   },
 
   async recordDecision(organizationId: string, userId: string | undefined, campaignId: string, campaignName: string, action: "accept" | "dismiss") {
-    await db.auditLog.create({
-      data: {
-        organizationId,
-        userId,
-        action: `budget_recommendation.${action}`,
-        entityType: "Campaign",
-        entityId: campaignId,
-        metadata: { campaignName },
-      },
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const recommendationId = `budget-${campaignId}-${todayStr}`;
+    const actionType = action === "accept" ? "ACCEPTED" : "DISMISSED";
+
+    await db.$transaction(async (tx) => {
+      await tx.recommendationAction.upsert({
+        where: {
+          organizationId_campaignId_recommendationId: {
+            organizationId,
+            campaignId,
+            recommendationId,
+          },
+        },
+        update: {
+          actionType,
+          userId,
+        },
+        create: {
+          organizationId,
+          campaignId,
+          recommendationId,
+          actionType,
+          userId,
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          organizationId,
+          userId,
+          action: `budget_recommendation.${action}`,
+          entityType: "Campaign",
+          entityId: campaignId,
+          metadata: { campaignName, recommendationId },
+        },
+      });
     });
   },
 };

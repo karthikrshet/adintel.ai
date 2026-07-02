@@ -3,6 +3,38 @@ import { generateJSON } from "@/services/ai/gemini-client";
 import { creativeAnalysisPrompt } from "@/services/ai/prompts";
 import type { CreativeAnalysisResult } from "@/types";
 import type { CreativeType } from "@prisma/client";
+import { ApiError } from "@/lib/api-context";
+
+function validateCreativeInput(name: string, rawCopy?: string, assetUrl?: string) {
+  const text = (rawCopy ?? "").trim();
+  const lowerName = name.trim().toLowerCase();
+
+  const garbageWords = ["test", "hello", "abc", "123", "na", "n/a", "none", "draft", "garbage", "placeholder", "xyz", "asdf", "qwerty", "test creative"];
+  
+  if (garbageWords.includes(lowerName)) {
+    throw new ApiError(400, "Not enough creative content to analyze. Please provide a realistic creative title.");
+  }
+
+  if (!text && !assetUrl) {
+    throw new ApiError(400, "Not enough creative content to analyze. Please fill in the creative copy/script field or provide an asset URL.");
+  }
+
+  if (text) {
+    const lowerText = text.toLowerCase();
+    if (text.length < 15) {
+      throw new ApiError(400, "Not enough creative content to analyze. Please provide a headline, copy, script, or creative text of at least 15 characters.");
+    }
+
+    if (garbageWords.includes(lowerText) || (/^[a-z0-9\s]{1,10}$/i.test(lowerText) && garbageWords.some(w => lowerText.includes(w)))) {
+      throw new ApiError(400, "Not enough creative content to analyze. Avoid short placeholder or test text.");
+    }
+
+    const uniqueWords = new Set(lowerText.split(/\s+/));
+    if (uniqueWords.size < 3) {
+      throw new ApiError(400, "Not enough creative content to analyze. Input is too simple or repetitive.");
+    }
+  }
+}
 
 function ruleBasedCreativeAnalysis(name: string, rawCopy: string): CreativeAnalysisResult {
   const lower = rawCopy.toLowerCase();
@@ -84,6 +116,7 @@ export const CreativeIntelligenceService = {
     rawCopy?: string;
     assetUrl?: string;
   }) {
+    validateCreativeInput(input.name, input.rawCopy, input.assetUrl);
     const copyForAnalysis = input.rawCopy ?? `[${input.type} asset: ${input.assetUrl}]`;
 
     const { data } = await generateJSON<CreativeAnalysisResult>(

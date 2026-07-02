@@ -38,6 +38,7 @@ model Organization {
   chatSessions  ChatSession[]
   auditLogs     AuditLog[]
   insights      Insight[]
+  recommendationActions RecommendationAction[]
 }
 
 model User {
@@ -213,6 +214,7 @@ model Campaign {
   analyses     Analysis[]
   insights     Insight[]
   metrics      CampaignMetric[]
+  recommendationActions RecommendationAction[]
 
   @@unique([organizationId, platform, name])
   @@index([organizationId])
@@ -451,4 +453,29 @@ model AuditLog {
 
   @@index([organizationId])
   @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Recommendations Tracking
+// ---------------------------------------------------------------------------
+
+enum RecommendationActionType {
+  ACCEPTED
+  DISMISSED
+}
+
+model RecommendationAction {
+  id               String                   @id @default(cuid())
+  organizationId   String
+  organization     Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  campaignId       String
+  campaign         Campaign                 @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  recommendationId String                   // uniquely identifies this recommendation
+  actionType       RecommendationActionType
+  userId           String?
+  createdAt        DateTime                 @default(now())
+
+  @@unique([organizationId, campaignId, recommendationId])
+  @@index([organizationId])
+  @@index([campaignId])
 }
