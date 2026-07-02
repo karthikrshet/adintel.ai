@@ -28,7 +28,7 @@ async function ensureOrganizationForUser(userId: string, email: string) {
 
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(db),
-  session: { strategy: "database" },
+  session: { strategy: "jwt" },
   pages: {
     signIn: "/login",
   },
@@ -45,15 +45,23 @@ export const authOptions: NextAuthOptions = {
     async signIn() {
       return true;
     },
-    async session({ session, user }) {
-      const dbUser = await db.user.findUnique({
-        where: { id: user.id },
-        select: { role: true, organizationId: true },
-      });
-      if (session.user) {
-        session.user.id = user.id;
-        session.user.role = dbUser?.role ?? "MEMBER";
-        session.user.organizationId = dbUser?.organizationId ?? "";
+    async jwt({ token, user }) {
+      if (user) {
+        token.id = user.id;
+      }
+      return token;
+    },
+    async session({ session, token }) {
+      if (token.id) {
+        const dbUser = await db.user.findUnique({
+          where: { id: token.id as string },
+          select: { role: true, organizationId: true },
+        });
+        if (session.user) {
+          session.user.id = token.id as string;
+          session.user.role = dbUser?.role ?? "MEMBER";
+          session.user.organizationId = dbUser?.organizationId ?? "";
+        }
       }
       return session;
     },
