@@ -42,9 +42,7 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
-    async signIn({ user }) {
-      if (!user.id || !user.email) return false;
-      await ensureOrganizationForUser(user.id, user.email);
+    async signIn() {
       return true;
     },
     async session({ session, user }) {
@@ -58,6 +56,13 @@ export const authOptions: NextAuthOptions = {
         session.user.organizationId = dbUser?.organizationId ?? "";
       }
       return session;
+    },
+  },
+  events: {
+    async createUser({ user }) {
+      if (user.id && user.email) {
+        await ensureOrganizationForUser(user.id, user.email);
+      }
     },
   },
 };
