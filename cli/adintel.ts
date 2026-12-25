@@ -106,5 +106,10 @@ export function run(args: string[], now: Day, say: (text: string) => void, compl
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  // "| head" stops reading before we stop writing. That is no error.
+  process.stdout.on("error", (error: NodeJS.ErrnoException) => {
+    if (error.code !== "EPIPE") throw error;
+  });
   process.exitCode = run(process.argv.slice(2), today(), (text) => process.stdout.write(`${text.trimEnd()}\n`), (text) => process.stderr.write(`${text}\n`));
+}
