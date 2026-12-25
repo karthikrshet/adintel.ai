@@ -1,10 +1,13 @@
 node_modules
 .next
 out
+.data
 .env
-.env.local
+.env.*
+!.env.example
 *.log
+*.tsbuildinfo
+next-env.d.ts
 .DS_Store
-/prisma/dev.db
-
 .vercel
+coverage

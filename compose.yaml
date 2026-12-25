@@ -1,0 +1,56 @@
+# docker compose up, and open http://localhost:3000
+# PostgreSQL, AdIntel, and a clock that starts the brief every morning.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: adintel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-only-on-this-computer}
+      POSTGRES_DB: adintel
+    volumes: [postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U adintel]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://adintel:${POSTGRES_PASSWORD:-only-on-this-computer}@postgres/adintel
+      SECRET_KEY: ${SECRET_KEY:?Create one with openssl rand -hex 32, and put it into .env}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      ALLOW_SIGNUP: ${ALLOW_SIGNUP:-0}
+      CRON_SECRET: ${CRON_SECRET:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_ADS_DEVELOPER_TOKEN: ${GOOGLE_ADS_DEVELOPER_TOKEN:-}
+      META_APP_ID: ${META_APP_ID:-}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      AI_PROVIDER: ${AI_PROVIDER:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_BASE_URL: ${AI_BASE_URL:-}
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  clock:
+    image: alpine:3.22
+    environment:
+      CRON_SECRET: ${CRON_SECRET:-}
+    # Every day at 5:00 UTC. Without CRON_SECRET there is nothing to do.
+    command:
+      - sh
+      - -c
+      - |
+        [ -n "$$CRON_SECRET" ] || { echo "CRON_SECRET is not set, so there is no daily run"; exit 0; }
+        echo 'wget -qO- --header "Authorization: Bearer '"$$CRON_SECRET"'" http://app:3000/api/cron' > /run.sh
+        echo '0 5 * * * sh /run.sh' | crontab -
+        exec crond -f
+    restart: on-failure
+    depends_on:
+      app: { condition: service_healthy }
+
+volumes:
+  postgres:

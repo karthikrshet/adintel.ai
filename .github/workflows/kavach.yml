@@ -1,0 +1,22 @@
+name: mcp-kavach
+# Checks the files that instruct AI agents (AGENTS.md, skills, MCP configs) for hidden prompts,
+# leaked secrets and unsafe servers, on every pull request and once a week.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "41 4 * * 1"
+permissions:
+  contents: read
+jobs:
+  scan:
+    name: AI agent security
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write # findings appear in the Security tab
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: karthikrshet/mcp-kavach@b27cde993cd62f41d3da8356c6f909c1655e569d # v1.1.0

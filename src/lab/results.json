@@ -1,0 +1,103 @@
+{
+ "causes": [
+  {
+   "trouble": "nothing",
+   "right": 0.971,
+   "wrong": 0.029,
+   "old": 0.409
+  },
+  {
+   "trouble": "ad-worn",
+   "right": 0.964,
+   "wrong": 0.036,
+   "old": 0.74
+  },
+  {
+   "trouble": "ad-changed",
+   "right": 0.953,
+   "wrong": 0.045,
+   "old": 0
+  },
+  {
+   "trouble": "page",
+   "right": 0.617,
+   "wrong": 0.015,
+   "old": 0
+  },
+  {
+   "trouble": "stopped",
+   "right": 1,
+   "wrong": 0,
+   "old": 0
+  },
+  {
+   "trouble": "price",
+   "right": 0.993,
+   "wrong": 0.007,
+   "old": 0
+  },
+  {
+   "trouble": "basket",
+   "right": 0.984,
+   "wrong": 0.009,
+   "old": 0
+  }
+ ],
+ "money": {
+  "accounts": 300,
+  "spent": 7709735,
+  "promised": 26948842,
+  "scores": [
+   {
+    "name": "Change nothing",
+    "profit": 2235817,
+    "goodStopped": 0,
+    "wasted": 0.35
+   },
+   {
+    "name": "The rules of 0.1",
+    "profit": 3109346,
+    "goodStopped": 0.027,
+    "wasted": 0.148
+   },
+   {
+    "name": "AdIntel",
+    "profit": 3337713,
+    "goodStopped": 0.009,
+    "wasted": 0.079
+   }
+  ]
+ },
+ "sureness": [
+  {
+   "from": 0.5,
+   "n": 7502,
+   "claimed": 0.658,
+   "right": 0.698
+  },
+  {
+   "from": 0.8,
+   "n": 3618,
+   "claimed": 0.853,
+   "right": 0.906
+  },
+  {
+   "from": 0.9,
+   "n": 2578,
+   "claimed": 0.926,
+   "right": 0.965
+  },
+  {
+   "from": 0.95,
+   "n": 3445,
+   "claimed": 0.973,
+   "right": 0.99
+  },
+  {
+   "from": 0.99,
+   "n": 2857,
+   "claimed": 0.997,
+   "right": 1
+  }
+ ]
+}

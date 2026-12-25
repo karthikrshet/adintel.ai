@@ -1,493 +1,135 @@
-# AdIntel AI
+# AdIntel
 
-## Find Winners. Cut Losers. Scale Faster.
+[![CI](https://github.com/karthikrshet/adintel.ai/actions/workflows/ci.yml/badge.svg)](https://github.com/karthikrshet/adintel.ai/actions/workflows/ci.yml)
 
-AdIntel AI is an AI-powered campaign intelligence platform built for modern media buyers, performance marketers, affiliate teams, and growth organizations.
+**Your ads got worse. AdIntel says which link broke, on which day, and what to do about it.**
 
-Instead of spending hours jumping between Meta Ads Manager, Google Ads, TikTok Ads, spreadsheets, and reporting dashboards, AdIntel AI automatically explains:
+[Open the demo](https://karthikrshet.github.io/adintel.ai/). It runs in your browser, also with your own export from Meta, Google, TikTok or Taboola. Nothing is uploaded, and you need no account.
 
-- What happened
-- Why it happened
-- What to do next
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/today-dark.png">
+  <img alt="ROAS went from 4.69x to 4.08x. Of four links, the third one is broken: the page. Since 22 December, 2.6% of the clicks become a conversion, before it was 3.7%." src="docs/assets/today.png">
+</picture>
 
-Every recommendation is backed by real campaign data and structured using an Observation → Reason → Action framework.
+Ad platforms show that ROAS fell. They do not say why. But ROAS is made of exactly four things, and each of them has another cure:
 
----
+| Link | Question | If it breaks |
+| --- | --- | --- |
+| Price | What do 1,000 views cost? | Leave the ad alone, look for a wider audience |
+| Ad | How many viewers click? | Bring a new ad, or undo what somebody changed |
+| Page | How many clicks buy? | Look at the page. A new ad will not help |
+| Basket | How much is one order? | Look at discounts and stock |
 
-## The Problem
+AdIntel splits every change into these four, without a rest. It tests each one against chance, finds the day on which it broke, and tells a sudden break from slow wear.
 
-Most media buying teams don't lose money because they lack data.
+## What you get
 
-They lose money because they have too much data spread across too many places.
+- **A list for today.** What to repair, stop, or give more budget. Each with how sure it is and what it is worth in a week. If the data is too thin, it says how long to wait.
+- **An alarm when conversions stop** while people go on clicking. That is nearly always a broken page or pixel.
+- **The ad that wins**, the one that only had luck, and the one that people have seen too often.
+- **A budget plan** with a slider. It knows that the next bit of budget brings less than the average.
+- **A check of ad texts** against the rules of Meta, Google and TikTok, each with a link to the rule.
+- **Answers** to questions such as "Where do I lose money?". They are calculated, no language model is involved.
+- **Did it work?** Press "I did it", and see the week before and the week after.
 
-A typical media buyer managing multiple campaigns spends:
+With the server, there are also accounts and roles, a workspace for each client, daily numbers from Meta and Google Ads, and a brief in Slack.
 
-- 45–60 minutes every morning reviewing performance
-- Switching between Meta, Google, TikTok, spreadsheets, and reports
-- Looking for performance drops
-- Trying to identify scaling opportunities
-- Investigating creative fatigue
+## Is it right?
 
-The cost isn't the hour spent checking dashboards.
+In a simulation the truth is known. We broke one thing in 2,000 campaigns each, or nothing, and asked what it was. The right column is what the first version of AdIntel answered.
 
-The cost is what happens before someone notices:
+<!-- lab: causes -->
+| What was broken | AdIntel names it | It names something else | The rules of version 0.1 |
+| --- | ---: | ---: | ---: |
+| Nothing, only chance | 97.1% | 2.9% | 40.9% |
+| The ad wears out | 96.4% | 3.6% | 74% |
+| Somebody changed the ad or the audience | 95.3% | 4.5% | 0% |
+| The page sells less | 61.7% | 1.5% | 0% |
+| Conversions stop | 100% | 0% | 0% |
+| Views get more expensive | 99.3% | 0.7% | 0% |
+| Baskets get smaller | 98.4% | 0.9% | 0% |
+<!-- /lab -->
 
-- A losing campaign burns budget for days
-- A creative fatigues unnoticed
-- A winning campaign remains underfunded
-- CPA increases without intervention
-- Revenue opportunities are missed
+It misses four in ten pages that sell less, because a few sales a day prove little. It rarely names a wrong cause then. It stays silent.
 
-AdIntel AI solves this problem.
+Then we followed the advice in simulated accounts for eight weeks:
 
----
+<!-- lab: money -->
+| 300 accounts, 8 weeks | Profit | Good campaigns switched off | Money in losing campaigns |
+| --- | ---: | ---: | ---: |
+| Change nothing | 2,236k | 0% | 35% |
+| The rules of 0.1 | 3,109k | 2.7% | 14.8% |
+| AdIntel | 3,338k | 0.9% | 7.9% |
+<!-- /lab -->
 
-# What AdIntel AI Does
+And if it says that it is sure, it is a bit too modest:
 
-AdIntel AI continuously analyzes campaign performance and automatically answers three questions:
+<!-- lab: sureness -->
+| AdIntel says | It was right |
+| ---: | ---: |
+| 66% sure | 69.8% |
+| 85% sure | 90.6% |
+| 93% sure | 96.5% |
+| 97% sure | 99% |
+| over 99% sure | over 99% |
+<!-- /lab -->
 
-### 1. What Happened?
+These are simulations. Real accounts are messier. `npm run lab` measures all of it again, and CI fails if this page says something else. [How it works](docs/how-it-works.md).
 
-Detects significant performance changes:
+## Run it
 
-- CPA increases
-- ROAS drops
-- CTR declines
-- Conversion fluctuations
-- Spend anomalies
+You need Node 22 or newer.
 
-### 2. Why Did It Happen?
-
-Identifies likely causes:
-
-- Creative fatigue
-- Audience saturation
-- Funnel breakdowns
-- Conversion rate drops
-- Spend inefficiencies
-
-### 3. What Should We Do Next?
-
-Provides actionable recommendations:
-
-- Scale campaigns
-- Pause campaigns
-- Shift budgets
-- Refresh creatives
-- Investigate funnel issues
-
----
-
-# Core Features
-
-## Campaign Intelligence Dashboard
-
-Unified campaign analytics across:
-
-- Meta Ads
-- Google Ads
-- TikTok Ads
-- Taboola
-
-Track:
-
-- Spend
-- Revenue
-- Profit
-- ROAS
-- CPA
-- CTR
-- CPC
-- Conversions
-
----
-
-## AI Root Cause Analysis
-
-Every insight is structured as:
-
-### Observation
-
-What changed?
-
-### Reason
-
-Why it changed?
-
-### Action
-
-What should happen next?
-
-Example:
-
-**Observation**
-
-CPA increased 34%.
-
-**Reason**
-
-CTR declined due to creative fatigue.
-
-**Action**
-
-Pause Creative B and shift budget to Creative D.
-
----
-
-## Budget Optimization Agent
-
-AI-powered budget recommendations.
-
-Automatically identifies:
-
-### Scale Opportunities
-
-Campaigns outperforming account averages.
-
-### Budget Risks
-
-Campaigns destroying profitability.
-
-### Maintain Recommendations
-
-Campaigns performing within acceptable ranges.
-
-Every recommendation includes:
-
-- Confidence Score
-- Financial Impact Estimate
-- Supporting Metrics
-
-Human approval is always required.
-
-No autonomous budget changes occur.
-
----
-
-## Creative Intelligence Lab
-
-Analyze:
-
-- Ad Copy
-- Video Scripts
-- Landing Page Messaging
-- Creative Concepts
-
-Generate:
-
-- Performance breakdowns
-- Headline ideas
-- CTA variations
-- New testing angles
-- Creative hypotheses
-
----
-
-## AI Copilot
-
-Ask questions about your campaign data:
-
-Examples:
-
-> What's my best-performing campaign?
-
-> Which campaigns should I scale?
-
-> Why did CPA increase?
-
-> Which creatives are fatiguing?
-
-Responses are grounded in actual campaign data.
-
----
-
-## Executive Briefs
-
-Generate executive summaries in seconds.
-
-Includes:
-
-- Spend
-- Revenue
-- Profit
-- ROAS
-- Top Performer
-- Biggest Opportunity
-- Largest Risk
-- Recommended Actions
-
-Built for:
-
-- Agency owners
-- Marketing directors
-- Founders
-- Media buying teams
-
----
-
-## CSV Import Pipeline
-
-Upload campaign exports.
-
-Pipeline:
-
-```text
-CSV Upload
-↓
-Parse
-↓
-Normalize
-↓
-Store
-↓
-Analyze
-↓
-Generate Insights
-↓
-Generate Executive Brief
+```bash
+git clone https://github.com/karthikrshet/adintel.ai && cd adintel.ai
+npm ci
+echo "SECRET_KEY=$(openssl rand -hex 32)" > .env
+npm run build && npm start
 ```
 
-Supports:
+Open http://localhost:3000. There is no database to set up: without `DATABASE_URL`, a small PostgreSQL runs inside the program. The first person makes an account, everybody else needs an invitation.
 
-- Meta exports
-- Google Ads exports
-- TikTok exports
-- Custom CSV formats
+In the terminal, without a server:
 
----
+```bash
+npm run analyze                                     # a made-up shop
+npm run analyze -- meta.csv google.csv --margin 45  # your files
+```
 
-## Meta Ads Integration
+With Docker and PostgreSQL:
 
-Production-grade integration:
+```bash
+echo "SECRET_KEY=$(openssl rand -hex 32)" > .env
+docker compose up --build
+```
 
-- OAuth Connection
-- Account Selection
-- Campaign Sync
-- Ad Set Sync
-- Ad Sync
-- Sync History
-- Retry Support
-- Audit Logging
+[Running a server](docs/server.md) explains the settings, how to connect Meta and Google Ads, the daily brief, and backups.
 
----
+## What it does not do
 
-# Why AdIntel AI Is Different
+- **It changes nothing in your ad accounts.** From Meta it only asks for the right to read. Google has no such right, so there the promise is in the code: AdIntel only sends queries.
+- **It does not see outside of your data.** A sale, a competitor or the weather can be the reason why a page sells less. It says where to look, not who did it.
+- **It believes the platform.** If Meta counts a sale that Google also counts, both show it.
+- **TikTok and Taboola** only work as CSV exports.
+- **Meta and Google Ads connections** are tested against copies of their answers, not yet against a live account.
 
-Most tools show more charts.
+## The code
 
-AdIntel AI explains:
+```text
+src/engine   the thinking, without any dependency. Browser, server and terminal use the same code
+src/lab      simulated campaigns with a known truth, and the rules of version 0.1 to compare with
+src/server   accounts, workspaces, connections to Meta and Google Ads
+src/ui       the screens
+cli          the terminal
+```
 
-- What changed
-- Why it changed
-- What action to take
+```bash
+npm test             # every test needs only Node
+npm run typecheck && npm run lint
+```
 
-The goal is not reporting.
+## License
 
-The goal is decision-making.
+AdIntel is not open source. The code is public so that you can read and judge it. For everything else, [ask](https://github.com/karthikrshet). The exact words are in [LICENSE](LICENSE).
 
----
-
-# Built For
-
-- Media Buyers
-- Growth Teams
-- Performance Marketers
-- Affiliate Marketers
-- DTC Brands
-- Marketing Agencies
-- Marketing Operations Teams
-- Revenue Teams
-
----
-
-# Example Workflow
-
-### Morning
-
-Open Daily Executive Brief.
-
-Read:
-
-- Best campaign
-- Worst campaign
-- Budget risks
-- Scaling opportunities
-
-Time required:
-
-**30 seconds**
-
----
-
-### During The Day
-
-Ask AI Copilot:
-
-> Why did CPA increase?
-
-Receive:
-
-- Root Cause
-- Supporting Metrics
-- Recommended Action
-
----
-
-### Before Launching Creative
-
-Run Creative Intelligence Lab.
-
-Receive:
-
-- Creative breakdown
-- Testing angles
-- Headlines
-- CTAs
-- Variations
-
----
-
-### Before Adjusting Budgets
-
-Open Budget Agent.
-
-Review:
-
-- Scale recommendations
-- Pause recommendations
-- Maintain recommendations
-
-Approve only what you trust.
-
----
-
-# Technology Stack
-
-### Frontend
-
-- Next.js
-- React
-- TypeScript
-- Tailwind CSS
-
-### Backend
-
-- Next.js Server Actions
-- Prisma ORM
-- PostgreSQL
-
-### AI
-
-- Google Gemini
-- Retrieval-Augmented Analysis
-- Observation → Reason → Action Framework
-
-### Infrastructure
-
-- Vercel
-- PostgreSQL
-- OAuth Authentication
-
----
-
-# Security
-
-AdIntel AI follows production-grade practices:
-
-- Multi-tenant data isolation
-- Organization-level access control
-- Audit logging
-- Encrypted OAuth token storage
-- Rate limiting
-- Permission-based APIs
-- Secure authentication
-
----
-
-# Roadmap
-
-Future integrations:
-
-- Google Ads
-- TikTok Ads
-- Taboola
-- Slack
-- Microsoft Teams
-
-Future capabilities:
-
-- Creative fatigue prediction
-- Automated anomaly detection
-- Cross-platform attribution intelligence
-- Executive reporting automation
-
----
-
-# Live Demo
-
-Experience AdIntel AI instantly:
-
-👉 https://adintelai-orpin.vercel.app
-
-No setup required.
-
-Demo environment includes realistic campaign data and AI-generated insights.
-
----
-
-# Commercial Licensing & Acquisition
-
-Organizations interested in:
-
-- Enterprise licensing
-- White-label deployments
-- Strategic partnerships
-- Source code acquisition
-- Agency deployments
-- SaaS acquisition discussions
-
-may contact the owner directly.
-
-📧 karthik@codemyfyp.com
-
-Commercial licensing terms are negotiated on a case-by-case basis.
-
----
-
-# Intellectual Property
-
-© 2026 Karthik Rajesh Shet. All Rights Reserved.
-
-AdIntel AI and its associated source code, architecture, AI workflows, campaign intelligence systems, recommendation engines, business logic, documentation, branding, and designs are proprietary intellectual property.
-
-This repository is provided for:
-
-- Evaluation
-- Demonstration
-- Recruitment review
-- Contest judging
-- Educational reference
-
-Commercial use, redistribution, resale, sublicensing, modification for commercial deployment, or white-label usage without explicit written permission is prohibited.
-
-For licensing and intellectual property inquiries:
-
-📧 karthik@codemyfyp.com
-
----
-
-# Contact
-
-Karthik Rajesh Shet
-
-Founder & CEO, CodeMyFYP
-
-📧 karthik@codemyfyp.com
-
-🌐 https://adintelai-orpin.vercel.app
-
----
-
-## AdIntel AI
-
-### The AI Campaign Intelligence & Optimization Copilot for Modern Media Buyers.
+AdIntel has no connection to Meta, Google, TikTok or Taboola.
