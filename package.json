@@ -41,7 +41,7 @@
     "@types/react-dom": "^19.0.0",
     "@vitest/coverage-v8": "^5.1.2",
     "drizzle-kit": "^0.31.11",
-    "eslint": "^9.0.0",
+    "eslint": "^10.17.0",
     "eslint-config-next": "^16.5.3",
     "fast-check": "^5.0.1",
     "tsx": "^4.23.16",
