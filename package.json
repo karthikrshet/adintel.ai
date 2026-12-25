@@ -45,7 +45,7 @@
     "eslint-config-next": "^16.5.3",
     "fast-check": "^5.0.1",
     "tsx": "^4.23.16",
-    "typescript": "^5.9.3",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "overrides": {
