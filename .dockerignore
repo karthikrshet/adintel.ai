@@ -1,0 +1,10 @@
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!next.config.ts
+!LICENSE
+!src
+!drizzle
+!public
+!scripts/new-password.mjs
