@@ -8,6 +8,10 @@ updates:
     directory: /
     schedule: { interval: monthly }
     groups: { npm: { patterns: ["*"], update-types: [minor, patch] } }
+    # @types/node has to fit the oldest Node that the project promises to run on. TypeScript 7 has to wait for typescript-eslint.
+    ignore:
+      - { dependency-name: "@types/node", update-types: ["version-update:semver-major"] }
+      - { dependency-name: typescript, update-types: ["version-update:semver-major"] }
   - package-ecosystem: docker
     directory: /
     schedule: { interval: monthly }
